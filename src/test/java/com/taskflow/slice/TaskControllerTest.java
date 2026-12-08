@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -86,6 +87,21 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].title").value("Primera"));
+    }
+
+    @Test
+    void getOverdueTasks_retorna200ConTareasEnOrden() throws Exception {
+        Task masVencida = new Task(1L, "Más vencida", "desc", TaskStatus.IN_PROGRESS,
+                Priority.MED, 1L, 1L, LocalDate.now().minusDays(3));
+        Task vencida = new Task(2L, "Vencida", "desc", TaskStatus.TODO,
+                Priority.MED, 1L, 1L, LocalDate.now().minusDays(1));
+        when(taskService.vencidas()).thenReturn(List.of(masVencida, vencida));
+
+        mockMvc.perform(get("/tasks/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("Más vencida"))
+                .andExpect(jsonPath("$[1].title").value("Vencida"));
     }
 
     @Test

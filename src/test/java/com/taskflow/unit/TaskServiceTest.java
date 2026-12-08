@@ -17,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -155,6 +157,25 @@ class TaskServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("vencidas")
+    class Vencidas {
+
+        @Test
+        void vencidas_devuelveSoloLasVencidasEnOrdenDeFecha() throws TaskValidationException {
+            LocalDate ayer = LocalDate.now().minusDays(1);
+            Task masVencida = tareaConFecha(1L, "Más vencida", TaskStatus.IN_PROGRESS, ayer.minusDays(2));
+            Task vencida = tareaConFecha(2L, "Vencida", TaskStatus.TODO, ayer);
+            Task completada = tareaConFecha(3L, "Completada", TaskStatus.DONE, ayer.minusDays(3));
+            Task sinFecha = tareaConFecha(4L, "Sin fecha", TaskStatus.TODO, null);
+            when(repository.findAll()).thenReturn(List.of(vencida, completada, sinFecha, masVencida));
+
+            List<Task> resultado = service.vencidas();
+
+            assertEquals(List.of(masVencida, vencida), resultado);
+        }
+    }
+
     /** Fabrica una Task de rehidratación REAL (dato, no mock). assigneeId null = sin responsable. */
     private Task tarea(Long id, String title, Long assigneeId) {
         try {
@@ -162,5 +183,10 @@ class TaskServiceTest {
         } catch (TaskValidationException e) {
             throw new IllegalStateException("dato de prueba inválido", e);
         }
+    }
+
+    private Task tareaConFecha(Long id, String title, TaskStatus status, LocalDate dueDate)
+            throws TaskValidationException {
+        return new Task(id, title, "desc", status, Priority.MED, PROYECTO, 5L, dueDate);
     }
 }
