@@ -21,10 +21,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -86,6 +88,33 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].title").value("Primera"));
+    }
+
+    @Test
+    void getOverdueTasks_retorna200ConTareasEnOrden() throws Exception {
+        Task masVencida = new Task(1L, "Más vencida", "desc", TaskStatus.IN_PROGRESS,
+                Priority.MED, 1L, 1L, LocalDate.now().minusDays(3));
+        Task vencida = new Task(2L, "Vencida", "desc", TaskStatus.TODO,
+                Priority.MED, 1L, 1L, LocalDate.now().minusDays(1));
+        when(taskService.vencidas()).thenReturn(List.of(masVencida, vencida));
+
+        mockMvc.perform(get("/tasks/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("Más vencida"))
+                .andExpect(jsonPath("$[1].title").value("Vencida"));
+    }
+
+    @Test
+    void getUnassignedTasks_retorna200ConIdYAssigneeNulo() throws Exception {
+        Task sinResponsable = new Task(10L, "Sin responsable", "desc", TaskStatus.TODO,
+                Priority.MED, 1L, null, LocalDate.now().plusDays(2));
+        when(taskService.sinResponsable()).thenReturn(List.of(sinResponsable));
+
+        mockMvc.perform(get("/tasks/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].assigneeId").value(nullValue()));
     }
 
     @Test
